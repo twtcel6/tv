@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#05060a">
+<meta name="format-detection" content="telephone=no">
+<title>密码生成器</title>
+<style>
+  :root{
+    --panel:#14171f;
+    --line:rgba(255,255,255,.10);
+    --text:#f2f5fc;
+    --muted:#8a93a8;
+    --accent:#6a8dff;
+    --accent2:#b06bff;
+    --warn:#ff6b7a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:#05060a;
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Helvetica Neue',Arial,sans-serif;
+    display:-webkit-box;display:flex;
+    -webkit-box-align:center;align-items:center;
+    -webkit-box-pack:center;justify-content:center;
+    padding:calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+    position:relative;
+    min-height:100%;
+    overflow-x:hidden;
+  }
+
+  /* ============ 背景 ============ */
+  #fx{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;display:block}
+  .blob{position:fixed;border-radius:50%;z-index:0;pointer-events:none;
+        filter:blur(60px);-webkit-filter:blur(60px);opacity:.5}
+  .b1{width:56vmax;height:56vmax;left:-18vmax;top:-18vmax;
+      background:radial-gradient(circle,#2f4dff 0%,rgba(47,77,255,0) 70%);
+      -webkit-animation:fl1 24s ease-in-out infinite;animation:fl1 24s ease-in-out infinite}
+  .b2{width:48vmax;height:48vmax;right:-16vmax;top:2vmax;
+      background:radial-gradient(circle,#8b2fff 0%,rgba(139,47,255,0) 70%);
+      -webkit-animation:fl2 28s ease-in-out infinite;animation:fl2 28s ease-in-out infinite}
+  .b3{width:52vmax;height:52vmax;left:16vw;bottom:-26vmax;
+      background:radial-gradient(circle,#00c2d1 0%,rgba(0,194,209,0) 72%);
+      opacity:.3;
+      -webkit-animation:fl3 32s ease-in-out infinite;animation:fl3 32s ease-in-out infinite}
+  @-webkit-keyframes fl1{0%,100%{-webkit-transform:translate3d(0,0,0)}50%{-webkit-transform:translate3d(7vmax,5vmax,0)}}
+  @keyframes fl1{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(7vmax,5vmax,0)}}
+  @-webkit-keyframes fl2{0%,100%{-webkit-transform:translate3d(0,0,0)}50%{-webkit-transform:translate3d(-6vmax,7vmax,0)}}
+  @keyframes fl2{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(-6vmax,7vmax,0)}}
+  @-webkit-keyframes fl3{0%,100%{-webkit-transform:translate3d(0,0,0)}50%{-webkit-transform:translate3d(5vmax,-6vmax,0)}}
+  @keyframes fl3{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(5vmax,-6vmax,0)}}
+
+  .grid{position:fixed;top:0;left:0;right:0;bottom:0;z-index:0;pointer-events:none;
+    background-image:
+      linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+    -webkit-background-size:52px 52px;background-size:52px 52px;
+    -webkit-mask-image:radial-gradient(ellipse 70% 65% at 50% 45%,#000 20%,transparent 78%);
+    mask-image:radial-gradient(ellipse 70% 65% at 50% 45%,#000 20%,transparent 78%);
+  }
+  .vignette{position:fixed;top:0;left:0;right:0;bottom:0;z-index:1;pointer-events:none;
+    background:radial-gradient(ellipse 78% 72% at 50% 46%,rgba(3,4,8,0) 42%,rgba(3,4,8,.8) 100%)}
+
+  /* ============ 内容 ============ */
+  .app{position:relative;z-index:3;width:100%;max-width:420px}
+
+  .brand{display:flex;align-items:center;gap:11px;margin-bottom:18px}
+  .logo{width:38px;height:38px;border-radius:12px;flex:0 0 38px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:-webkit-box;display:flex;
+    -webkit-box-align:center;align-items:center;
+    -webkit-box-pack:center;justify-content:center;
+    box-shadow:0 8px 24px rgba(106,141,255,.42)}
+  .logo svg{width:20px;height:20px;display:block}
+  .brand h1{font-size:17px;font-weight:600;letter-spacing:.3px}
+  .brand p{font-size:10.5px;color:var(--muted);margin-top:3px;letter-spacing:2.4px}
+
+  .card{
+    position:relative;
+    background:rgba(20,23,31,.92);
+    border:1px solid var(--line);
+    border-radius:22px;
+    padding:20px 16px 16px;
+    box-shadow:0 26px 60px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.07) inset;
+  }
+  @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+    .card{
+      background:rgba(20,23,31,.74);
+      -webkit-backdrop-filter:blur(20px) saturate(150%);
+      backdrop-filter:blur(20px) saturate(150%);
+    }
+  }
+
+  .lbl{font-size:11.5px;color:var(--muted);margin-bottom:8px;letter-spacing:1.5px}
+
+  .input-row{display:-webkit-box;display:flex;gap:8px;align-items:stretch}
+  input[type=text]{
+    -webkit-box-flex:1;-webkit-flex:1 1 auto;flex:1 1 auto;
+    width:100%;min-width:0;
+    background:rgba(255,255,255,.055);
+    border:1px solid var(--line);border-radius:13px;
+    padding:16px 14px;color:var(--text);
+    font-family:'SF Mono',Menlo,Consolas,monospace;
+    font-size:17px;letter-spacing:1.5px;outline:none;
+    -webkit-appearance:none;appearance:none;border-radius:13px;
+    -webkit-transition:border-color .2s;transition:border-color .2s;
+  }
+  input[type=text]::-webkit-input-placeholder{color:#4b5468;font-size:14px;letter-spacing:.6px}
+  input[type=text]::placeholder{color:#4b5468;font-size:14px;letter-spacing:.6px}
+  input[type=text]:focus{
+    border-color:rgba(106,141,255,.8);
+    background:rgba(106,141,255,.08);
+    box-shadow:0 0 0 3px rgba(106,141,255,.14);
+  }
+  .go{
+    -webkit-box-flex:0;-webkit-flex:0 0 58px;flex:0 0 58px;
+    width:58px;min-height:58px;border:none;border-radius:13px;cursor:pointer;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    color:#fff;
+    display:-webkit-box;display:flex;
+    -webkit-box-align:center;align-items:center;
+    -webkit-box-pack:center;justify-content:center;
+    box-shadow:0 8px 20px rgba(120,110,255,.38);
+    -webkit-appearance:none;appearance:none;
+    -webkit-transition:-webkit-transform .12s;transition:transform .12s;
+  }
+  .go:active{-webkit-transform:scale(.93);transform:scale(.93)}
+  .go svg{width:20px;height:20px;display:block}
+
+  .err{
+    max-height:0;overflow:hidden;font-size:12.5px;color:var(--warn);
+    -webkit-transition:max-height .2s;transition:max-height .2s;
+    letter-spacing:.3px;line-height:1.5;
+  }
+  .err.on{max-height:40px;margin-top:8px}
+
+  /* ============ 密码显示 ============ */
+  .display{
+    margin-top:14px;border-radius:17px;padding:24px 12px 18px;
+    background-color:rgba(255,255,255,.035);
+    background-image:radial-gradient(circle at 50% 0%,rgba(106,141,255,.18),rgba(106,141,255,0) 70%);
+    border:1px solid var(--line);
+    text-align:center;position:relative;overflow:hidden;
+    -webkit-transition:border-color .3s,box-shadow .3s;transition:border-color .3s,box-shadow .3s;
+  }
+  .display.active{
+    border-color:rgba(176,107,255,.5);
+    box-shadow:0 0 0 1px rgba(176,107,255,.12) inset, 0 10px 40px rgba(106,141,255,.2);
+  }
+  .tag{font-size:10px;letter-spacing:3.2px;color:var(--muted);margin-bottom:13px}
+  .code{
+    font-family:'SF Mono',Menlo,Consolas,monospace;
+    font-size:40px;
+    font-weight:700;letter-spacing:2px;line-height:1.2;
+    word-break:break-all;word-wrap:break-word;
+    min-height:1.2em;
+    color:#e8eeff;
+    -webkit-animation:pop .38s ease-out;animation:pop .38s ease-out;
+  }
+  @supports ((-webkit-background-clip:text) or (background-clip:text)){
+    .code{
+      background:linear-gradient(180deg,#ffffff 15%,#a9bdf0 100%);
+      -webkit-background-clip:text;background-clip:text;
+      -webkit-text-fill-color:transparent;color:transparent;
+    }
+  }
+  @media (max-width:360px){ .code{font-size:32px} }
+  .code.placeholder{
+    font-size:14.5px;letter-spacing:.6px;font-weight:400;
+    background:none;color:#4b5468;-webkit-text-fill-color:#4b5468;
+    -webkit-animation:none;animation:none;
+  }
+  @-webkit-keyframes pop{0%{-webkit-transform:scale(.9);opacity:.35}100%{-webkit-transform:scale(1);opacity:1}}
+  @keyframes pop{0%{transform:scale(.9);opacity:.35}100%{transform:scale(1);opacity:1}}
+  .meta{
+    margin-top:12px;font-size:11px;color:#6b7488;letter-spacing:.6px;
+    font-family:'SF Mono',Menlo,Consolas,monospace;min-height:14px;
+  }
+
+  .tools{display:-webkit-box;display:flex;gap:8px;margin-top:13px}
+  .tools button{
+    -webkit-box-flex:1;-webkit-flex:1 1 0;flex:1 1 0;
+    border:1px solid var(--line);border-radius:12px;
+    background:rgba(255,255,255,.055);color:#b8c2d8;
+    padding:14px 4px;font-size:13.5px;cursor:pointer;
+    font-family:inherit;-webkit-appearance:none;appearance:none;
+    display:-webkit-box;display:flex;
+    -webkit-box-align:center;align-items:center;
+    -webkit-box-pack:center;justify-content:center;gap:5px;
+    -webkit-transition:background .15s;transition:background .15s;
+  }
+  .tools button:active{background:rgba(106,141,255,.2)}
+  .tools button svg{width:15px;height:15px;flex:none;display:block}
+
+  .foot{text-align:center;font-size:10.5px;color:#464e60;margin-top:14px;letter-spacing:.9px}
+
+  /* 无 JS 时的提示 */
+  .nojs{
+    display:none;
+    margin-top:12px;padding:12px 14px;border-radius:12px;
+    background:rgba(255,107,122,.1);border:1px solid rgba(255,107,122,.35);
+    color:#ffb3bb;font-size:12.5px;line-height:1.65;text-align:left;
+  }
+  .nojs b{color:#ffd0d5}
+</style>
+</head>
+<body>
+
+<canvas id="fx"></canvas>
+<div class="grid"></div>
+<div class="blob b1"></div>
+<div class="blob b2"></div>
+<div class="blob b3"></div>
+<div class="vignette"></div>
+
+<div class="app">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="10" width="18" height="11" rx="2.5"/>
+        <path d="M7 10V7a5 5 0 0 1 10 0v3"/>
+      </svg>
+    </div>
+    <div>
+      <h1>密码生成器</h1>
+      <p>PASSCODE</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="lbl">输入数字</div>
+    <div class="input-row">
+      <input id="num" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="请输入数字"
+             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <button class="go" id="gen" type="button" aria-label="生成密码">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h13"/><path d="m12 5 7 7-7 7"/>
+        </svg>
+      </button>
+    </div>
+    <div class="err" id="err"></div>
+
+    <div class="nojs" id="nojs">
+      <b>脚本未运行</b><br>
+      当前是以「快速预览」方式打开的，不会执行 JavaScript。<br>
+      请用 Safari 打开本页，或换用支持脚本的浏览器 App。
+    </div>
+
+    <div class="display" id="display">
+      <div class="tag">YOUR PASSCODE</div>
+      <div class="code placeholder" id="code">等待生成</div>
+      <div class="meta" id="meta"></div>
+    </div>
+
+    <div class="tools">
+      <button id="copy" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>
+        </svg>
+        <span>复制</span>
+      </button>
+      <button id="clear" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>
+        </svg>
+        <span>清空</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="foot">本地离线计算 · 不上传任何数据</div>
+</div>
+
+<script>
+/* ===== 计算核心：纯 ES5，字符串大数乘法，绝不用 BigInt ===== */
+function mulDigit(n, k){
+  var out = '', carry = 0, i, v;
+  for(i = n.length - 1; i >= 0; i--){
+    v = (n.charCodeAt(i) - 48) * k + carry;
+    out = String(v % 10) + out;
+    carry = Math.floor(v / 10);
+  }
+  while(carry > 0){ out = String(carry % 10) + out; carry = Math.floor(carry / 10); }
+  out = out.replace(/^0+(?=\d)/, '');
+  return out === '' ? '0' : out;
+}
+
+function nextPass(raw){
+  var s = String(raw);
+  // 全角数字 -> 半角
+  s = s.replace(/[\uFF10-\uFF19]/g, function(c){
+    return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+  });
+  // 去分隔符
+  s = s.replace(/[\s,，_\u00a0]/g, '');
+
+  if(s === '') return { ok:false, msg:'请输入数字' };
+  if(!/^[0-9]+$/.test(s)) return { ok:false, msg:'请输入纯数字' };
+
+  var d = s.replace(/^0+/, '');
+  if(d === '') return { ok:false, msg:'数字不能全为 0' };
+
+  if(d.length > 6) d = d.substr(d.length - 6);
+  while(d.length < 2) d = '0' + d;
+
+  var head = d.substr(0, d.length - 2);
+  var rear = d.substr(d.length - 2);
+  var rearranged = head + rear.charAt(1) + rear.charAt(0);
+
+  var pass = mulDigit(rearranged, 5);
+  if(pass === '0') return { ok:false, msg:'该数字无法生成有效密码，请更换' };
+  return { ok:true, pass:pass };
+}
+
+/* ===== 界面绑定 ===== */
+(function(){
+  var input  = document.getElementById('num');
+  var btn    = document.getElementById('gen');
+  var errEl  = document.getElementById('err');
+  var disp   = document.getElementById('display');
+  var codeEl = document.getElementById('code');
+  var metaEl = document.getElementById('meta');
+  var current = '';
+
+  function fail(m){ errEl.innerHTML = m; errEl.className = 'err on'; }
+  function clearErr(){ errEl.className = 'err'; errEl.innerHTML = ''; }
+
+  function run(){
+    var d;
+    try { d = nextPass(input.value); }
+    catch(e){ fail('计算异常：' + (e && e.message ? e.message : e)); return; }
+    if(!d.ok){ fail(d.msg); return; }
+
+    clearErr();
+    current = d.pass;
+    codeEl.innerHTML = d.pass;
+    codeEl.className = 'code';
+    // 强制重播动画
+    void codeEl.offsetWidth;
+    codeEl.style.webkitAnimation = 'none';
+    codeEl.style.animation = 'none';
+    codeEl.offsetHeight;
+    codeEl.style.webkitAnimation = '';
+    codeEl.style.animation = '';
+    metaEl.innerHTML = '长度 ' + d.pass.length + ' 位';
+    disp.className = 'display active';
+  }
+
+  function reset(){
+    current = '';
+    disp.className = 'display';
+    codeEl.innerHTML = '等待生成';
+    codeEl.className = 'code placeholder';
+    metaEl.innerHTML = '';
+  }
+
+  // 用 touchstart + click 双绑定，防止 iOS 上 click 丢失
+  function bind(el, fn){
+    var fired = false;
+    el.addEventListener('touchend', function(e){
+      e.preventDefault();
+      fired = true;
+      fn.call(el, e);
+      setTimeout(function(){ fired = false; }, 400);
+    }, { passive: false });
+    el.addEventListener('click', function(e){
+      if(fired) return;
+      fn.call(el, e);
+    });
+  }
+
+  bind(btn, function(){ run(); if(document.activeElement === input) input.blur(); });
+
+  input.addEventListener('input', function(){
+    clearErr();
+    this.value = this.value.replace(/[^0-9\uFF10-\uFF19]/g, '');
+  });
+  input.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' || e.keyCode === 13){ e.preventDefault(); run(); input.blur(); }
+  });
+
+  bind(document.getElementById('copy'), function(){
+    if(!current) return;
+    var sp = this.querySelector('span');
+    var old = sp.innerHTML;
+    var done = function(){ sp.innerHTML = '已复制'; setTimeout(function(){ sp.innerHTML = old; }, 1300); };
+
+    var ok = false;
+    try{
+      var ta = document.createElement('textarea');
+      ta.value = current;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, current.length);   // iOS 必需
+      ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+    }catch(err){ ok = false; }
+    if(ok){ done(); return; }
+
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(current).then(done, function(){
+        sp.innerHTML = '长按密码复制'; setTimeout(function(){ sp.innerHTML = old; }, 1600);
+      });
+    }else{
+      sp.innerHTML = '长按密码复制'; setTimeout(function(){ sp.innerHTML = old; }, 1600);
+    }
+  });
+
+  bind(document.getElementById('clear'), function(){
+    input.value = ''; clearErr(); reset();
+  });
+
+  // 双击背景空白处快速清空（顺手的小细节）
+  document.getElementById('nojs').className = 'nojs';
+})();
+
+/* ===== 背景粒子：任何异常都不影响计算 ===== */
+(function(){
+  try{
+    var cvs = document.getElementById('fx');
+    if(!cvs || !cvs.getContext) return;
+    var ctx = cvs.getContext('2d');
+    if(!ctx) return;
+
+    var DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var W = 0, H = 0, pts = [], LINK = 105, reduce = false;
+
+    try{ reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){}
+
+    function resize(){
+      W = window.innerWidth; H = window.innerHeight;
+      cvs.width = Math.floor(W * DPR); cvs.height = Math.floor(H * DPR);
+      cvs.style.width = W + 'px'; cvs.style.height = H + 'px';
+      if(ctx.setTransform) ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      build();
+    }
+
+    function build(){
+      var n = Math.round((W * H) / 17000);
+      if(n < 24) n = 24; if(n > 80) n = 80;
+      pts = [];
+      for(var i = 0; i < n; i++){
+        pts.push({
+          x: Math.random() * W, y: Math.random() * H,
+          vx: (Math.random() - 0.5) * 0.3,
+          vy: (Math.random() - 0.5) * 0.3,
+          r: Math.random() * 1.3 + 0.6
+        });
+      }
+    }
+
+    function draw(){
+      ctx.clearRect(0, 0, W, H);
+      var i, j, a, b, dx, dy, d2, o;
+      for(i = 0; i < pts.length; i++){
+        a = pts[i];
+        for(j = i + 1; j < pts.length; j++){
+          b = pts[j];
+          dx = a.x - b.x; dy = a.y - b.y; d2 = dx * dx + dy * dy;
+          if(d2 < LINK * LINK){
+            o = (1 - Math.sqrt(d2) / LINK) * 0.26;
+            ctx.strokeStyle = 'rgba(130,165,255,' + o.toFixed(3) + ')';
+            ctx.lineWidth = 0.7;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          }
+        }
+      }
+      for(i = 0; i < pts.length; i++){
+        a = pts[i];
+        ctx.fillStyle = 'rgba(130,165,255,.10)';
+        ctx.beginPath(); ctx.arc(a.x, a.y, a.r * 4.2, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = 'rgba(216,229,255,.88)';
+        ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, 6.2832); ctx.fill();
+      }
+    }
+
+    function step(){
+      var i, p;
+      for(i = 0; i < pts.length; i++){
+        p = pts[i];
+        p.x += p.vx; p.y += p.vy;
+        if(p.x < -20) p.x = W + 20; if(p.x > W + 20) p.x = -20;
+        if(p.y < -20) p.y = H + 20; if(p.y > H + 20) p.y = -20;
+      }
+      draw();
+      if(window.requestAnimationFrame) requestAnimationFrame(step); else setTimeout(step, 45);
+    }
+
+    resize(); draw();
+    if(!reduce) step();
+
+    window.addEventListener('resize', function(){ resize(); draw(); });
+    window.addEventListener('orientationchange', function(){ setTimeout(function(){ resize(); draw(); }, 280); });
+  }catch(e){}
+})();
+</script>
+
+<noscript>
+<style>
+  .nojs{display:block !important}
+  .code{display:none}
+</style>
+</noscript>
+</body>
+</html>
